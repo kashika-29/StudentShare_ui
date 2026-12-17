@@ -3,23 +3,43 @@
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import StudentShareLogo from './StudentShareLogo';
 
 export default function Navbar() {
   const [user, setUser] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [wishlistCount, setWishlistCount] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
     fetch('/api/auth/me')
       .then(res => res.json())
-      .then(data => setUser(data.user))
+      .then(data => {
+        setUser(data.user);
+        if (data.user) {
+          fetchWishlistCount();
+        }
+      })
       .catch(() => setUser(null));
   }, []);
+
+  const fetchWishlistCount = async () => {
+    try {
+      const response = await fetch('/api/wishlist', { credentials: 'include' });
+      const data = await response.json();
+      if (response.ok) {
+        setWishlistCount(data.items?.length || 0);
+      }
+    } catch (error) {
+      console.error('Error fetching wishlist count:', error);
+    }
+  };
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     setUser(null);
+    setWishlistCount(0);
     window.location.href = '/';
   };
 
@@ -31,110 +51,101 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className="bg-[#FFFDF7] border-b border-[#e8e4d8] sticky top-0 z-50">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="text-2xl font-bold font-heading text-[#F47113]">
-              🎓 StudentShare
-            </div>
+          <Link href="/" className="flex items-center space-x-3">
+            <StudentShareLogo className="w-10 h-10" />
+            <span className="text-xl font-bold font-heading text-[#124A32]">
+              StudentShare
+            </span>
           </Link>
 
-          {/* Search Bar - Desktop */}
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl mx-8">
-            <div className="relative w-full">
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center space-x-6">
+            {/* Navigation Links */}
+            <Link href="/browse" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium">
+              Browse
+            </Link>
+            <Link href="/browse?type=SELL" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium">
+              Buy
+            </Link>
+            <Link href="/browse?type=RENT" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium">
+              Rent
+            </Link>
+            <Link href="/offer?type=BORROW" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium">
+              Lend
+            </Link>
+            <Link href="/offer?type=SELL" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium">
+              Sell
+            </Link>
+            <Link href="/browse?type=EXCHANGE" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium">
+              Give Away
+            </Link>
+
+            {/* Search */}
+            <div className="relative">
               <input
                 type="text"
-                placeholder="Search books, electronics, furniture..."
+                placeholder="Search..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F47113] focus:border-transparent text-sm"
+                className="w-48 px-3 py-2 border border-[#d4d0c6] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#124A32] text-sm"
               />
-              <svg
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+              <button
+                onClick={handleSearch}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-[#124A32]"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </button>
             </div>
-          </form>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-4">
+            {/* User Actions */}
             {user ? (
               <>
-                <Link
-                  href="/browse"
-                  className="text-gray-700 hover:text-[#F47113] transition-colors text-sm font-medium"
-                >
-                  Browse
-                </Link>
-                <Link
-                  href="/offer"
-                  className="text-gray-700 hover:text-[#F47113] transition-colors text-sm font-medium"
-                >
-                  Sell/Rent
+                {/* Wishlist */}
+                <Link href="/wishlist" className="text-[#1A1A1A] hover:text-[#124A32] transition-colors p-2 relative">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  {wishlistCount > 0 && (
+                    <span className="absolute top-0 right-0 bg-[#E88B35] text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                      {wishlistCount}
+                    </span>
+                  )}
                 </Link>
 
-                {/* Icons */}
-                <button className="text-gray-700 hover:text-[#F47113] transition-colors p-2">
+                {/* Notifications */}
+                <button className="text-[#1A1A1A] hover:text-[#124A32] transition-colors p-2 relative">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>
-                </button>
-                <button className="text-gray-700 hover:text-[#F47113] transition-colors p-2 relative">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                    />
-                  </svg>
-                  <span className="absolute top-0 right-0 bg-[#DC2626] text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                  <span className="absolute top-0 right-0 bg-[#E88B35] text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
                     2
                   </span>
                 </button>
 
-                {/* Sell/Rent Button */}
-                <Link
-                  href="/offer"
-                  className="bg-[#F47113] text-white px-4 py-2 rounded-lg font-heading font-semibold hover:bg-[#086353] transition-colors text-sm"
-                >
-                  + Sell/Rent
-                </Link>
-
-                {/* User Profile */}
+                {/* Profile Dropdown */}
                 <div className="relative group">
-                  <button className="flex items-center space-x-2 hover:text-[#F47113] transition-colors">
-                    <div className="w-8 h-8 bg-[#F3C11B] rounded-full flex items-center justify-center text-[#F47113] font-bold text-sm">
+                  <button className="flex items-center space-x-2 hover:text-[#124A32] transition-colors">
+                    <div className="w-8 h-8 bg-[#124A32] rounded-full flex items-center justify-center text-white font-bold text-sm">
                       {user?.name?.charAt(0) || 'U'}
                     </div>
                   </button>
-                  <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                    <Link href="/dashboard" className="block px-4 py-2 hover:bg-gray-100 text-gray-700 transition-colors">
+                  <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-[#e8e4d8] rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 py-2">
+                    <Link href="/dashboard" className="block px-4 py-2 hover:bg-[#F8F3E6] text-[#1A1A1A] transition-colors">
                       Dashboard
                     </Link>
-                    <Link href="/profile" className="block px-4 py-2 hover:bg-gray-100 text-gray-700 transition-colors">
+                    <Link href="/profile" className="block px-4 py-2 hover:bg-[#F8F3E6] text-[#1A1A1A] transition-colors">
                       Profile
                     </Link>
-                    <hr className="my-1" />
+                    <hr className="my-1 border-[#e8e4d8]" />
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-100 text-gray-700 transition-colors"
+                      className="w-full text-left px-4 py-2 hover:bg-[#F8F3E6] text-[#1A1A1A] transition-colors"
                     >
                       Logout
                     </button>
@@ -145,13 +156,13 @@ export default function Navbar() {
               <>
                 <Link
                   href="/login"
-                  className="text-gray-700 hover:text-[#F47113] transition-colors text-sm font-medium"
+                  className="text-[#1A1A1A] hover:text-[#124A32] transition-colors text-sm font-medium"
                 >
                   Login
                 </Link>
                 <Link
                   href="/register"
-                  className="bg-[#F47113] text-white px-4 py-2 rounded-lg font-heading font-semibold hover:bg-[#086353] transition-colors text-sm"
+                  className="bg-[#124A32] hover:bg-[#0D3828] text-white px-4 py-2 rounded-lg font-heading font-semibold transition-colors text-sm"
                 >
                   Register
                 </Link>
@@ -162,7 +173,7 @@ export default function Navbar() {
           {/* Mobile menu button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2"
+            className="md:hidden p-2 text-[#1A1A1A]"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {mobileMenuOpen ? (
@@ -176,7 +187,7 @@ export default function Navbar() {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-gray-200">
+          <div className="md:hidden py-4 border-t border-[#e8e4d8]">
             {/* Mobile Search */}
             <form onSubmit={handleSearch} className="mb-4">
               <input
@@ -184,37 +195,53 @@ export default function Navbar() {
                 placeholder="Search items..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F47113]"
+                className="w-full px-4 py-2 border border-[#d4d0c6] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#124A32]"
               />
             </form>
 
+            <Link href="/browse" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+              Browse
+            </Link>
+            <Link href="/browse?type=SELL" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+              Buy
+            </Link>
+            <Link href="/browse?type=RENT" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+              Rent
+            </Link>
+            <Link href="/offer?type=BORROW" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+              Lend
+            </Link>
+            <Link href="/offer?type=SELL" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+              Sell
+            </Link>
+            <Link href="/browse?type=EXCHANGE" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+              Give Away
+            </Link>
+
             {user ? (
               <>
-                <Link href="/browse" className="block py-2 text-gray-700 hover:text-[#F47113]">
-                  Browse Items
+                <Link href="/wishlist" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
+                  Wishlist
                 </Link>
-                <Link href="/offer" className="block py-2 text-gray-700 hover:text-[#F47113]">
-                  Sell/Rent Item
-                </Link>
-                <Link href="/dashboard" className="block py-2 text-gray-700 hover:text-[#F47113]">
+                <Link href="/dashboard" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
                   Dashboard
                 </Link>
-                <Link href="/profile" className="block py-2 text-gray-700 hover:text-[#F47113]">
+                <Link href="/profile" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
                   Profile
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="block py-2 text-gray-700 hover:text-[#F47113] w-full text-left"
+                  className="block py-2 text-[#1A1A1A] hover:text-[#124A32] w-full text-left"
                 >
                   Logout
                 </button>
               </>
             ) : (
               <>
-                <Link href="/login" className="block py-2 text-gray-700 hover:text-[#F47113]">
+                <Link href="/login" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
                   Login
                 </Link>
-                <Link href="/register" className="block py-2 text-gray-700 hover:text-[#F47113]">
+                <Link href="/register" className="block py-2 text-[#1A1A1A] hover:text-[#124A32]">
                   Register
                 </Link>
               </>

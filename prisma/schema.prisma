@@ -82,6 +82,7 @@ model User {
   urgentRequests   UrgentRequest[]
   reportsCreated   Report[]          @relation("UserReportsCreated")
   reportsReceived  Report[]          @relation("UserReportsReceived")
+  wishlistItems    WishlistItem[]
 
   @@index([email])
   @@index([role])
@@ -124,6 +125,7 @@ model Item {
   borrowRequests BorrowRequest[]
   transactions   Transaction[]
   reports        Report[]
+  wishlistItems  WishlistItem[]
 
   @@index([ownerId])
   @@index([categoryId])
@@ -295,4 +297,19 @@ model Report {
   @@index([reportedUserId])
   @@index([itemId])
   @@index([status])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  itemId    String
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+  @@index([userId])
+  @@index([itemId])
 }
